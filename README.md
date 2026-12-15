@@ -35,7 +35,22 @@ It's always available in the official Docker PHP images and with the Debian and 
 Also, on Alpine the `php` command is available only when PHP is installed with the default PHP package of the Alpine version (for example, `php85` for Alpine 3.24).
 With the other PHP packages, you have to run IPE with the PHP command of that package: for example, with `php84` you have to use `php84 /usr/local/bin/install-php-extensions gd xdebug`.
 
-### Downloading IPE with `ADD`
+### Installing IPE on a system
+
+```sh
+sudo curl -sSLf \
+    -o /usr/local/bin/install-php-extensions \
+    https://github.com/mlocati/install-php-extensions/releases/latest/download/install-php-extensions
+sudo chmod +x /usr/local/bin/install-php-extensions
+sudo install-php-extensions gd xdebug
+```
+
+On Linux, IPE must be run as root, since it installs system packages.
+On macOS, run `install-php-extensions` as your user, without `sudo` (see [macOS](#macos)).
+
+### Using IPE in a Dockerfile
+
+You can download IPE with `ADD`:
 
 ```Dockerfile
 FROM php:8.4-cli
@@ -45,7 +60,7 @@ ADD --chmod=0755 https://github.com/mlocati/install-php-extensions/releases/late
 RUN install-php-extensions gd xdebug
 ```
 
-### Downloading IPE with `curl`
+Or with `curl`:
 
 ```Dockerfile
 FROM php:8.4-cli
@@ -57,9 +72,7 @@ RUN curl -sSLf \
     install-php-extensions gd xdebug
 ```
 
-The same commands work outside Docker too (IPE must be run as root, since it installs system packages).
-
-### Copying IPE from the Docker image
+Or you can copy it from the IPE Docker image, which is available for all the platforms of the official Docker PHP images:
 
 ```Dockerfile
 FROM php:8.4-cli
@@ -69,22 +82,15 @@ COPY --from=ghcr.io/mlocati/install-php-extensions:latest /usr/bin/install-php-e
 RUN install-php-extensions gd xdebug
 ```
 
-The image is available for all the platforms of the official Docker PHP images.
-It also contains the compressed variant, `/usr/bin/install-php-extensions-gz` (which requires the zlib PHP extension):
-
-```Dockerfile
-COPY --from=ghcr.io/mlocati/install-php-extensions:latest /usr/bin/install-php-extensions-gz /usr/local/bin/install-php-extensions
-```
-
-And the variant for debugging, `/usr/bin/install-php-extensions-debug`.
+The image also contains the other variants: `/usr/bin/install-php-extensions-gz` (which requires the zlib PHP extension) and `/usr/bin/install-php-extensions-debug`.
 
 ### Using a specific version of IPE
 
-The URLs and the image above provide the most recent release of IPE, so a new release may change what your builds do.
-To always use the same version, replace `latest/download` with `download/<version>`, where `<version>` is the version of a [release](https://github.com/mlocati/install-php-extensions/releases) (for example `0.0.1`):
+The URLs and the image above provide the most recent release of IPE, so a new release may change what IPE does.
+To always use the same version, replace `latest/download` with `download/<version>` in the URLs, where `<version>` is the version of a [release](https://github.com/mlocati/install-php-extensions/releases) (for example `0.0.1`):
 
-```Dockerfile
-ADD --chmod=0755 https://github.com/mlocati/install-php-extensions/releases/download/0.0.1/install-php-extensions /usr/local/bin/
+```
+https://github.com/mlocati/install-php-extensions/releases/download/0.0.1/install-php-extensions
 ```
 
 Likewise, replace the `latest` tag of the Docker image with the version (for example `0.0.1`).

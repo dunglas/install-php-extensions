@@ -1,5 +1,8 @@
 # Using IPE as a library
 
+> [!WARNING]
+> The library API is not stable yet: it may change in any release, so require an exact version of IPE in your `composer.json`.
+
 IPE can be installed with Composer and used from PHP code.
 The supported operating systems are listed in the [README](README.md).
 

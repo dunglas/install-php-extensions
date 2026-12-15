@@ -2,10 +2,6 @@
 
 [![Tests](https://github.com/mlocati/install-php-extensions/actions/workflows/tests.yml/badge.svg)](https://github.com/mlocati/install-php-extensions/actions/workflows/tests.yml)
 
-> [!WARNING]
-> IPE is still in alpha: its options, its behavior and the library API may change without notice, and some extensions may not install correctly.
-> For production use, consider [docker-php-extension-installer](https://github.com/mlocati/docker-php-extension-installer) for the time being.
-
 install-php-extensions (IPE) installs PHP extensions with a single command: it chooses a version of the extensions that is compatible with your PHP, installs the system packages they need, compiles them and enables them.
 
 It works on:

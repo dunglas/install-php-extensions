@@ -15,28 +15,6 @@ use IPE\PHPInfo;
 final class Compiler
 {
     /**
-     * Warnings that only add noise to the logs, for both C and C++.
-     * clang warns about the GCC-only flags, and that breaks the configure checks that use -Werror.
-     *
-     * @var string
-     */
-    const WARNING_FLAGS = '-Wno-unknown-warning-option -Wno-unused-variable -Wno-unused-but-set-variable';
-
-    /**
-     * Warnings that only add noise to the logs, only for C.
-     *
-     * @var string
-     */
-    const C_WARNING_FLAGS = '-Wno-incompatible-pointer-types -Wno-int-conversion -Wno-implicit-int -Wno-return-mismatch -Wno-declaration-missing-parameter-type -Wno-discarded-qualifiers';
-
-    /**
-     * Warnings that only add noise to the logs, only for C++.
-     *
-     * @var string
-     */
-    const CXX_WARNING_FLAGS = '';
-
-    /**
      * @var \IPE\Logger
      */
     private $logger;
@@ -206,9 +184,6 @@ final class Compiler
     }
 
     /**
-     * Debian's gcc doesn't enable the stack protector by default.
-     * Setting these variables replaces the default of configure (-g -O2).
-     *
      * @param \IPE\Extension|null $known
      *
      * @throws \IPE\Exception\IO
@@ -217,12 +192,11 @@ final class Compiler
      */
     private function buildConfigureEnvironment($known, Extension\BuildContext $context)
     {
-        $flags = ($this->buildOptions->getType() === BuildOptions::TYPE_DEBUG ? '-O0 -g' : '-g -O2') . ' ' . $this->buildTools->getStackProtectorFlag();
-        $result = self::mergeFlags(
-            ['CFLAGS' => "{$flags} " . self::WARNING_FLAGS . ' ' . self::C_WARNING_FLAGS, 'CXXFLAGS' => rtrim("{$flags} " . self::WARNING_FLAGS . ' ' . self::CXX_WARNING_FLAGS)],
-            $known instanceof Extension\ProvidesConfigureEnvironment ? $known->getConfigureEnvironment($context) : []
-        );
-        $result += $this->buildTools->getConfigureEnvironment();
+        $flags = $this->buildOptions->getCompilerFlags($this->buildTools);
+        if ($known instanceof Extension\ProvidesConfigureEnvironment) {
+            $flags = $flags->withAppended(new CompilerFlags($known->getConfigureEnvironment($context)));
+        }
+        $result = $flags->withUserFlags()->toEnvironment() + $this->buildTools->getConfigureEnvironment();
         if ($this->php->getMajorMinorVersion() < 700) {
             $includeDir = $this->buildTools->getIncludeDir();
             if ($includeDir !== '' && $this->fs->isFile("{$includeDir}/ext/pdo/php_pdo_driver.h")) {
@@ -235,9 +209,6 @@ final class Compiler
     }
 
     /**
-     * With GCC < 14 calling an undeclared function (for example, one removed in newer PHP versions) is just a warning: the module builds, but it fails at runtime.
-     * PHP uses EXTRA_CFLAGS and EXTRA_CXXFLAGS only to compile the sources of the extension (not in the configure checks).
-     *
      * @param \IPE\Extension|null $known
      *
      * @throws \IPE\Exception\IO
@@ -246,37 +217,12 @@ final class Compiler
      */
     private function buildMakeEnvironment($known, Extension\BuildContext $context)
     {
-        return self::mergeFlags(
-            ['EXTRA_CFLAGS' => '-Werror=implicit-function-declaration'],
-            $known instanceof Extension\ProvidesMakeEnvironment ? $known->getMakeEnvironment($context) : []
-        );
-    }
-
-    /**
-     * The flags of the extension come after the ones of IPE, and the ones of the user come last so that they win.
-     *
-     * @param array<non-empty-string, string> $ipeFlags
-     * @param array<non-empty-string, string> $extensionFlags
-     *
-     * @return array<non-empty-string, string> without empty values
-     */
-    private static function mergeFlags(array $ipeFlags, array $extensionFlags)
-    {
-        foreach ($extensionFlags as $name => $value) {
-            $ipeFlags[$name] = isset($ipeFlags[$name]) ? trim("{$ipeFlags[$name]} {$value}") : $value;
-        }
-        $result = [];
-        foreach ($ipeFlags as $name => $value) {
-            $userFlags = getenv($name);
-            if ($userFlags !== false && $userFlags !== '') {
-                $value = trim("{$value} {$userFlags}");
-            }
-            if ($value !== '') {
-                $result[$name] = $value;
-            }
+        $flags = $this->buildOptions->getExtraCompilerFlags();
+        if ($known instanceof Extension\ProvidesMakeEnvironment) {
+            $flags = $flags->withAppended(new CompilerFlags($known->getMakeEnvironment($context)));
         }
 
-        return $result;
+        return $flags->withUserFlags()->toEnvironment();
     }
 
     /**

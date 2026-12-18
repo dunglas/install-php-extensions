@@ -9,6 +9,7 @@ use IPE\OS;
 use IPE\SystemDependencies;
 
 final class tensor extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion,
     Extension\PatchesSourceCode,
@@ -49,6 +50,16 @@ final class tensor extends Extension implements
     public static function getInstalledNames()
     {
         return ['tensor'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'rubix/tensor_ext';
     }
 
     /**
@@ -117,6 +128,10 @@ final class tensor extends Extension implements
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
             $result['CPPFLAGS'] = '-I/usr/include/openblas';
+        }
+        // Since 4.0.0, config.m4 doesn't define ALPINE_LINUX on musl, so kernel/backtrace.c includes the missing execinfo.h
+        if ($this->os instanceof OS\Alpine) {
+            $result['CPPFLAGS'] = '-DALPINE_LINUX';
         }
         // config.m4 links to libgfortran, which the gcc formula of Homebrew installs in a subdirectory
         if ($this->os instanceof OS\MacOS) {
